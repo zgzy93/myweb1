@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歌词弹窗</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        #container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            /* 启用硬件加速 */
+            transform: translateZ(0);
+        }
+        
+        .popup {
+            position: absolute;
+            width: 160px;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            cursor: default;
+            z-index: 1;
+            /* 优化动画性能 */
+            animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+            will-change: transform, opacity;
+            /* 启用GPU加速 */
+            transform: translateZ(0);
+        }
+        
+        @keyframes bounceIn {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .popup-content {
+            font-size: 13px;
+            line-height: 1.4;
+            text-align: center;
+            font-weight: 500;
+            /* 防止文本选择 */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        .pink {
+            background: linear-gradient(135deg, #ffd6e7 0%, #ffb3d9 100%);
+            border: 2px solid #ff85c2;
+            color: #7c3a5c;
+        }
+        
+        .green {
+            background: linear-gradient(135deg, #d6ffea 0%, #a8ffd1 100%);
+            border: 2px solid #5ae3a1;
+            color: #2d6b4f;
+        }
+        
+        .yellow {
+            background: linear-gradient(135deg, #fff9d6 0%, #fff0a8 100%);
+            border: 2px solid #ffdf5e;
+            color: #8c6d1f;
+        }
+        
+        .blue {
+            background: linear-gradient(135deg, #d6f0ff 0%, #a8dfff 100%);
+            border: 2px solid #5ab8e3;
+            color: #2d5b6b;
+        }
+    </style>
+</head>
+<body>
+    <div id="container"></div>
+
+    <script>
+        // 歌词内容数组
+        const quotes = [
+            "不要你离开，距离隔不开。",
+            "思念变成海，在窗外进不来。",
+            "原谅说太快，爱成了阻碍",
+            "手中的风筝放太快回不来",
+            "不要你离开",
+            "回忆划不开",
+            "欠你的宠爱",
+            "我在等待重来",
+            "天空仍灿烂",
+            "他爱着大海",
+            "情歌被打败",
+            "爱已不存在"
+        ];
+        
+        // 弹窗颜色类名
+        const colors = ['pink', 'green', 'yellow', 'blue'];
+        
+        // 当前弹窗数量
+        let popupCount = 0;
+        // 弹窗队列（用于管理弹窗）
+        let popupQueue = [];
+        // 生成弹窗的时间限制（1分钟）
+        const generationTimeLimit = 60 * 1000;
+        // 开始时间
+        const startTime = Date.now();
+        // 是否继续生成弹窗
+        let continueGenerating = true;
+        
+        // 移除最旧的弹窗
+        function removeOldestPopup() {
+            if (popupQueue.length > 0) {
+                const oldestPopup = popupQueue.shift();
+                // 添加淡出动画
+                oldestPopup.style.transition = 'opacity 0.3s ease';
+                oldestPopup.style.opacity = '0';
+                
+                // 动画结束后移除元素
+                setTimeout(() => {
+                    if (oldestPopup.parentNode) {
+                        oldestPopup.parentNode.removeChild(oldestPopup);
+                    }
+                }, 300);
+                
+                popupCount--;
+            }
+        }
+        
+        // 创建弹窗函数
+        function createPopup() {
+            // 检查是否超过时间限制
+            if (Date.now() - startTime >= generationTimeLimit) {
+                continueGenerating = false;
+                return;
+            }
+            
+            // 如果弹窗数量达到50个，移除最旧的一个
+            if (popupCount >= 50) {
+                removeOldestPopup();
+            }
+            
+            // 随机选择一条歌词
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            // 随机选择颜色
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            // 创建弹窗元素
+            const popup = document.createElement('div');
+            popup.className = `popup ${randomColor}`;
+            
+            // 随机位置
+            const container = document.getElementById('container');
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            
+            // 确保弹窗完全在容器内
+            const maxLeft = containerWidth - 160;
+            const maxTop = containerHeight - 100;
+            
+            const randomLeft = Math.floor(Math.random() * maxLeft);
+            const randomTop = Math.floor(Math.random() * maxTop);
+            
+            popup.style.left = `${randomLeft}px`;
+            popup.style.top = `${randomTop}px`;
+            
+            // 添加内容
+            const content = document.createElement('div');
+            content.className = 'popup-content';
+            content.textContent = randomQuote;
+            popup.appendChild(content);
+            
+            // 添加到容器
+            container.appendChild(popup);
+            
+            // 添加到队列
+            popupQueue.push(popup);
+            
+            // 增加计数
+            popupCount++;
+            
+            // 设置下一个弹窗的时间间隔为0.25秒（250毫秒）
+            if (continueGenerating) {
+                setTimeout(createPopup, 250);
+            }
+        }
+        
+        // 页面加载后开始创建弹窗
+        window.onload = function() {
+            // 初始创建5个弹窗
+            for (let i = 0; i < 5; i++) {
+                setTimeout(createPopup, i * 250);
+            }
+        };
+    </script>
+</body>
+</html>
